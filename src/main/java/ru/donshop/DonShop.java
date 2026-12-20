@@ -9,22 +9,34 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.FireworkEffectMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -77,6 +89,33 @@ public class DonShop extends JavaPlugin implements Listener, TabExecutor {
         Map<PotionEffectType, Integer> effects = new LinkedHashMap<>();
     }
 
+    private static class Kit {
+        String id;
+        String name;
+        Material icon;
+        int slot;
+        long cooldown;
+        String permission = "";
+        List<String> description = new ArrayList<>();
+        List<String> commands = new ArrayList<>();
+        List<Map<String, Object>> items = new ArrayList<>();
+    }
+
+    private static class KitHolder implements InventoryHolder {
+        Inventory inventory;
+        final Map<Integer, String> slots = new HashMap<>();
+
+        @Override
+        public Inventory getInventory() {
+            return inventory;
+        }
+    }
+
+    private final Map<String, Kit> kits = new LinkedHashMap<>();
+    private FileConfiguration kitsConfig;
+    private File dataFile;
+    private FileConfiguration data;
+
     private NamespacedKey sphereKey;
     private final Map<String, Sphere> spheres = new LinkedHashMap<>();
     private final Map<UUID, Set<PotionEffectType>> applied = new HashMap<>();
@@ -86,9 +125,14 @@ public class DonShop extends JavaPlugin implements Listener, TabExecutor {
         saveDefaultConfig();
         sphereKey = new NamespacedKey(this, "sphere");
         loadSpheres();
+        dataFile = new File(getDataFolder(), "data.yml");
+        data = YamlConfiguration.loadConfiguration(dataFile);
+        loadKits();
 
         getCommand("sphere").setExecutor(this);
         getCommand("sphere").setTabCompleter(this);
+        getCommand("kit").setExecutor(this);
+        getCommand("kit").setTabCompleter(this);
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getScheduler().runTaskTimer(this, new Runnable() {
             @Override
@@ -212,6 +256,355 @@ public class DonShop extends JavaPlugin implements Listener, TabExecutor {
         }
     }
 
+
+    // ================= КИТЫ =================
+
+    private void loadKits() {
+        kits.clear();
+        File f = new File(getDataFolder(), "kits.yml");
+        if (!f.exists()) saveResource("kits.yml", false);
+        kitsConfig = YamlConfiguration.loadConfiguration(f);
+        ConfigurationSection sec = kitsConfig.getConfigurationSection("kits");
+        if (sec == null) return;
+        for (String id : sec.getKeys(false)) {
+            ConfigurationSection s = sec.getConfigurationSection(id);
+            if (s == null) continue;
+            Kit k = new Kit();
+            k.id = id.toLowerCase();
+            k.name = s.getString("name", id);
+            Material icon = Material.matchMaterial(s.getString("icon", "CHEST"));
+            k.icon = icon != null ? icon : Material.CHEST;
+            k.slot = s.getInt("slot", 11);
+            k.cooldown = s.getLong("cooldown", 1500L);
+            k.permission = s.getString("permission", "");
+            k.description = s.getStringList("description");
+            k.commands = s.getStringList("commands");
+            for (Map<?, ?> raw : s.getMapList("items")) {
+                Map<String, Object> m = new LinkedHashMap<>();
+                for (Map.Entry<?, ?> e : raw.entrySet()) m.put(String.valueOf(e.getKey()), e.getValue());
+                k.items.add(m);
+            }
+            kits.put(k.id, k);
+        }
+    }
+
+    private boolean kitCommand(CommandSender sender, String[] args) {
+        if (args.length == 0 || args[0].equalsIgnoreCase("pvp") || args[0].equalsIgnoreCase("menu")) {
+            if (!(sender instanceof Player)) {
+                sender.sendMessage("Только для игроков.");
+                return true;
+            }
+            Player p = (Player) sender;
+            if (!p.hasPermission("donshop.kit")) {
+                p.sendMessage(kitMsg("no-permission", "&cУ вас нет доступа к этому киту."));
+                return true;
+            }
+            openKitMenu(p);
+            return true;
+        }
+        if (!sender.hasPermission("donshop.admin")) {
+            sender.sendMessage(msg("no-permission", "&cУ вас нет прав."));
+            return true;
+        }
+        String sub = args[0].toLowerCase();
+        if (sub.equals("reload")) {
+            reloadConfig();
+            loadSpheres();
+            loadKits();
+            sender.sendMessage(msg("reloaded", "&aКонфиг перезагружен."));
+            return true;
+        }
+        if (sub.equals("reset")) {
+            if (args.length < 2) {
+                sender.sendMessage(color("&e/kit reset <ник> [кит]"));
+                return true;
+            }
+            @SuppressWarnings("deprecation")
+            OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
+            String base = "cooldowns." + target.getUniqueId();
+            if (args.length >= 3) data.set(base + "." + args[2].toLowerCase(), null);
+            else data.set(base, null);
+            saveData();
+            sender.sendMessage(color("&aОткат сброшен для " + args[1]));
+            return true;
+        }
+        sender.sendMessage(color("&e/kit pvp &7| &e/kit reload &7| &e/kit reset <ник> [кит]"));
+        return true;
+    }
+
+    private void saveData() {
+        try {
+            data.save(dataFile);
+        } catch (IOException ex) {
+            getLogger().warning("Не удалось сохранить data.yml: " + ex.getMessage());
+        }
+    }
+
+    private String kitMsg(String key, String def) {
+        return color(kitsConfig.getString("messages." + key, def));
+    }
+
+    private long nextTime(Player p, Kit k) {
+        return data.getLong("cooldowns." + p.getUniqueId() + "." + k.id, 0L);
+    }
+
+    private static String fmt(long ms) {
+        long s = (ms + 999) / 1000;
+        long m = s / 60;
+        s = s % 60;
+        return m > 0 ? m + "м " + s + "с" : s + "с";
+    }
+
+    private void openKitMenu(Player p) {
+        int size = kitsConfig.getInt("menu-size", 27);
+        KitHolder holder = new KitHolder();
+        Inventory inv = Bukkit.createInventory(holder, size, color(kitsConfig.getString("menu-title", "&8Наборы")));
+        holder.inventory = inv;
+
+        ItemStack pane = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
+        ItemMeta pm = pane.getItemMeta();
+        pm.setDisplayName(" ");
+        pane.setItemMeta(pm);
+        for (int i = 0; i < size; i++) inv.setItem(i, pane);
+
+        for (Kit k : kits.values()) {
+            if (k.slot < 0 || k.slot >= size) continue;
+            inv.setItem(k.slot, kitIcon(p, k));
+            holder.slots.put(k.slot, k.id);
+        }
+        p.openInventory(inv);
+    }
+
+    private ItemStack kitIcon(Player p, Kit k) {
+        ItemStack it = new ItemStack(k.icon);
+        ItemMeta meta = it.getItemMeta();
+        meta.setDisplayName(color(k.name));
+        List<String> lore = new ArrayList<>();
+        lore.add("");
+        for (String d : k.description) lore.add(color(d));
+        lore.add("");
+        lore.add(color("&7Содержимое:"));
+        for (ItemStack item : buildKitItems(k, false)) lore.add(itemLabel(item));
+        lore.add("");
+        long left = nextTime(p, k) - System.currentTimeMillis();
+        if (!k.permission.isEmpty() && !p.hasPermission(k.permission)) {
+            lore.add(color("&c&lНет доступа"));
+        } else if (left <= 0 || p.hasPermission("donshop.kit.bypass")) {
+            lore.add(color("&a&lНажмите, чтобы получить"));
+        } else {
+            lore.add(color("&cДоступно через: &f" + fmt(left)));
+        }
+        meta.setLore(lore);
+        for (String flagName : Arrays.asList("HIDE_ATTRIBUTES", "HIDE_POTION_EFFECTS")) {
+            try {
+                meta.addItemFlags(ItemFlag.valueOf(flagName));
+            } catch (IllegalArgumentException ignored) {
+                // нет такого флага
+            }
+        }
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    private String itemLabel(ItemStack item) {
+        String name;
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null && meta.hasDisplayName()) {
+            name = meta.getDisplayName();
+        } else {
+            name = item.getType().name().toLowerCase().replace('_', ' ');
+        }
+        String res = color("&8- &f") + name;
+        if (item.getAmount() > 1) res += color(" &7x" + item.getAmount());
+        return res;
+    }
+
+    private void claim(Player p, Kit k) {
+        if (!k.permission.isEmpty() && !p.hasPermission(k.permission)) {
+            p.sendMessage(kitMsg("no-permission", "&cУ вас нет доступа к этому киту."));
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long left = nextTime(p, k) - now;
+        if (left > 0 && !p.hasPermission("donshop.kit.bypass")) {
+            p.sendMessage(kitMsg("cooldown", "&cКит будет доступен через &e%time%").replace("%time%", fmt(left)));
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+            return;
+        }
+
+        List<ItemStack> items = buildKitItems(k, true);
+        int need = 0;
+        for (ItemStack it : items) {
+            int max = Math.max(1, it.getMaxStackSize());
+            need += (it.getAmount() + max - 1) / max;
+        }
+        int free = 0;
+        for (ItemStack s : p.getInventory().getStorageContents()) {
+            if (s == null || s.getType() == Material.AIR) free++;
+        }
+        if (free < need) {
+            p.sendMessage(kitMsg("no-space", "&cОсвободите минимум &e%slots% &cслотов в инвентаре!")
+                    .replace("%slots%", String.valueOf(need)));
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+            return;
+        }
+
+        for (ItemStack it : items) {
+            Map<Integer, ItemStack> rest = p.getInventory().addItem(it);
+            for (ItemStack r : rest.values()) p.getWorld().dropItemNaturally(p.getLocation(), r);
+        }
+        for (String command : k.commands) {
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command.replace("%player%", p.getName()));
+        }
+
+        data.set("cooldowns." + p.getUniqueId() + "." + k.id, now + k.cooldown * 1000L);
+        saveData();
+
+        p.sendMessage(kitMsg("claimed", "&aВы получили %kit%&a!").replace("%kit%", color(k.name)));
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+        openKitMenu(p);
+    }
+
+    @EventHandler
+    public void onKitClick(InventoryClickEvent e) {
+        if (!(e.getInventory().getHolder() instanceof KitHolder)) return;
+        e.setCancelled(true);
+        if (e.getClickedInventory() == null || e.getClickedInventory() != e.getInventory()) return;
+        KitHolder h = (KitHolder) e.getInventory().getHolder();
+        String id = h.slots.get(e.getSlot());
+        if (id == null) return;
+        Kit k = kits.get(id);
+        if (k == null) return;
+        claim((Player) e.getWhoClicked(), k);
+    }
+
+    @EventHandler
+    public void onKitDrag(InventoryDragEvent e) {
+        if (e.getInventory().getHolder() instanceof KitHolder) e.setCancelled(true);
+    }
+
+    // ---------- Предметы кита ----------
+
+    private List<ItemStack> buildKitItems(Kit k, boolean warn) {
+        List<ItemStack> out = new ArrayList<>();
+        for (Map<String, Object> m : k.items) {
+            ItemStack it = buildKitItem(m, warn);
+            if (it != null) out.add(it);
+        }
+        return out;
+    }
+
+    private ItemStack buildKitItem(Map<String, Object> m, boolean warn) {
+        int amount = Math.max(1, toInt(m.get("amount"), 1));
+
+        if (m.containsKey("sphere")) {
+            Sphere s = spheres.get(String.valueOf(m.get("sphere")).toLowerCase());
+            if (s == null) {
+                if (warn) getLogger().warning("В ките указана неизвестная сфера: " + m.get("sphere"));
+                return null;
+            }
+            ItemStack sp = buildItem(s);
+            sp.setAmount(amount);
+            return sp;
+        }
+
+        Material mat = Material.matchMaterial(String.valueOf(m.get("material")));
+        if (mat == null) {
+            if (warn) getLogger().warning("В ките неизвестный предмет: " + m.get("material"));
+            return null;
+        }
+        ItemStack it = new ItemStack(mat, amount);
+        ItemMeta meta = it.getItemMeta();
+        if (meta == null) return it;
+
+        if (m.get("name") != null) meta.setDisplayName(color(String.valueOf(m.get("name"))));
+        List<String> loreRaw = toStrList(m.get("lore"));
+        if (!loreRaw.isEmpty()) {
+            List<String> lore = new ArrayList<>();
+            for (String l : loreRaw) lore.add(color(l));
+            meta.setLore(lore);
+        }
+        for (String raw : toStrList(m.get("enchants"))) {
+            String[] p = raw.split(":");
+            if (p.length < 2) continue;
+            Enchantment ench = findEnchant(p[0]);
+            if (ench == null) {
+                if (warn) getLogger().warning("Неизвестное зачарование: " + p[0]);
+                continue;
+            }
+            try {
+                meta.addEnchant(ench, Integer.parseInt(p[1].trim()), true);
+            } catch (NumberFormatException ex) {
+                if (warn) getLogger().warning("Неверный уровень зачарования: " + raw);
+            }
+        }
+        if (Boolean.TRUE.equals(m.get("unbreakable"))) meta.setUnbreakable(true);
+
+        if (meta instanceof PotionMeta) {
+            PotionMeta pot = (PotionMeta) meta;
+            if (m.get("color") != null) pot.setColor(parseColor(String.valueOf(m.get("color"))));
+            for (String raw : toStrList(m.get("effects"))) {
+                String[] p = raw.split(":");
+                if (p.length < 3) continue;
+                PotionEffectType type = findEffect(p[0]);
+                if (type == null) {
+                    if (warn) getLogger().warning("Неизвестный эффект в зелье: " + p[0]);
+                    continue;
+                }
+                try {
+                    int lvl = Math.max(1, Integer.parseInt(p[1].trim()));
+                    int ticks = Integer.parseInt(p[2].trim()) * 20;
+                    pot.addCustomEffect(new PotionEffect(type, ticks, lvl - 1), true);
+                } catch (NumberFormatException ex) {
+                    if (warn) getLogger().warning("Неверный формат эффекта зелья: " + raw);
+                }
+            }
+        }
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    @SuppressWarnings("deprecation")
+    private Enchantment findEnchant(String name) {
+        String key = name.trim().toLowerCase();
+        try {
+            Enchantment e = Enchantment.getByKey(NamespacedKey.minecraft(key));
+            if (e != null) return e;
+        } catch (Throwable ignored) {
+            // пробуем другой способ
+        }
+        try {
+            Object reg = Class.forName("org.bukkit.Registry").getField("ENCHANTMENT").get(null);
+            Object e = Class.forName("org.bukkit.Registry").getMethod("get", NamespacedKey.class)
+                    .invoke(reg, NamespacedKey.minecraft(key));
+            if (e instanceof Enchantment) return (Enchantment) e;
+        } catch (Throwable ignored) {
+            // пробуем старое имя
+        }
+        try {
+            return Enchantment.getByName(name.trim().toUpperCase());
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static int toInt(Object o, int def) {
+        if (o instanceof Number) return ((Number) o).intValue();
+        try {
+            return Integer.parseInt(String.valueOf(o).trim());
+        } catch (Exception e) {
+            return def;
+        }
+    }
+
+    private static List<String> toStrList(Object o) {
+        List<String> out = new ArrayList<>();
+        if (o instanceof List) {
+            for (Object x : (List<?>) o) out.add(String.valueOf(x));
+        }
+        return out;
+    }
+
     // ---------- Предмет ----------
 
     private ItemStack buildItem(Sphere s) {
@@ -256,6 +649,7 @@ public class DonShop extends JavaPlugin implements Listener, TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        if (cmd.getName().equalsIgnoreCase("kit")) return kitCommand(sender, args);
         if (!sender.hasPermission("donshop.admin")) {
             sender.sendMessage(msg("no-permission", "&cУ вас нет прав."));
             return true;
@@ -269,6 +663,7 @@ public class DonShop extends JavaPlugin implements Listener, TabExecutor {
         if (sub.equals("reload")) {
             reloadConfig();
             loadSpheres();
+            loadKits();
             sender.sendMessage(msg("reloaded", "&aКонфиг перезагружен."));
             return true;
         }
@@ -320,6 +715,20 @@ public class DonShop extends JavaPlugin implements Listener, TabExecutor {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         List<String> out = new ArrayList<>();
+        if (cmd.getName().equalsIgnoreCase("kit")) {
+            if (args.length == 1) {
+                List<String> all = new ArrayList<>(Arrays.asList("pvp"));
+                if (sender.hasPermission("donshop.admin")) all.addAll(Arrays.asList("reload", "reset"));
+                for (String s : all) if (s.startsWith(args[0].toLowerCase())) out.add(s);
+            } else if (args.length == 2 && args[0].equalsIgnoreCase("reset") && sender.hasPermission("donshop.admin")) {
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    if (p.getName().toLowerCase().startsWith(args[1].toLowerCase())) out.add(p.getName());
+                }
+            } else if (args.length == 3 && args[0].equalsIgnoreCase("reset") && sender.hasPermission("donshop.admin")) {
+                for (String id : kits.keySet()) if (id.startsWith(args[2].toLowerCase())) out.add(id);
+            }
+            return out;
+        }
         if (!sender.hasPermission("donshop.admin")) return out;
         if (args.length == 1) {
             for (String s : Arrays.asList("give", "list", "reload")) {
