@@ -1,0 +1,12 @@
+name: DonShop
+version: 2.0.0
+main: ru.donshop.DonShop
+api-version: '1.16'
+description: Spheres that give effects in the off-hand
+commands:
+  sphere:
+    description: Give spheres
+    usage: /sphere give <player> <sphere>
+permissions:
+  donshop.admin:
+    default: op
