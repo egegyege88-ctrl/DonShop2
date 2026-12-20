@@ -1,12 +1,19 @@
 name: DonShop
-version: 2.0.0
+version: 2.1.0
 main: ru.donshop.DonShop
 api-version: '1.16'
-description: Spheres that give effects in the off-hand
+description: Spheres in the off-hand and kits
 commands:
   sphere:
     description: Give spheres
     usage: /sphere give <player> <sphere>
+  kit:
+    description: Open kits menu
+    usage: /kit pvp
 permissions:
   donshop.admin:
+    default: op
+  donshop.kit:
+    default: true
+  donshop.kit.bypass:
     default: op
