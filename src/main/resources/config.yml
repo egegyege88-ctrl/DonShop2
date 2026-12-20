@@ -1,3 +1,13 @@
+# Сферы работают, пока лежат в ЛЕВОЙ руке (клавиша F по умолчанию).
+# Магазин делается в DeluxeMenus, покупка выдаёт предмет командой:
+#   /sphere give <ник> <id>
+#
+# Для каждой сферы:
+#   name     - название
+#   color    - HEX-цвет названия (и цвет звезды, если нет texture)
+#   texture  - (необязательно) голова: base64 "eyJ..." или ссылка http://textures.minecraft.net/texture/...
+#   lore     - описание
+#   effects  - "ТИП:УРОВЕНЬ" (уровень 1 = I). Старый формат ТИП:УРОВЕНЬ:СЕКУНДЫ тоже читается, секунды не нужны.
 messages:
   hand-hint: "&7Возьмите в &fлевую руку&7, чтобы получить эффекты"
   given: "&aВыдана сфера %sphere% &aигроку %player%"
@@ -5,6 +15,7 @@ messages:
   reloaded: "&aКонфиг перезагружен."
   player-offline: "&cИгрок не в сети."
   unknown-sphere: "&cТакой сферы нет. Список: /sphere list"
+
 spheres:
   deathbringer:
     name: "Сфера Смертоносца"
@@ -36,12 +47,12 @@ spheres:
     texture: ""
     lore: ["&7Подводное дыхание и Дельфин III"]
     effects: ["WATER_BREATHING:1", "DOLPHINS_GRACE:3"]
-  forest:
-    name: "Сфера Природы"
-    color: "#2ECC40"
+  aurora:
+    name: "Сфера Властелина Авроры Панелида"
+    color: "#2EF2B5"
     texture: ""
-    lore: ["&7Удача III и Насыщение"]
-    effects: ["LUCK:3", "SATURATION:1"]
+    lore: ["&7Плавное падение и Спешка III"]
+    effects: ["SLOW_FALLING:1", "FAST_DIGGING:3"]
   sun:
     name: "Сфера Рассвета"
     color: "#FFD000"
