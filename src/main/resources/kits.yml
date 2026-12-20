@@ -1,0 +1,127 @@
+# Наборы. Меню открывается командой /kit pvp
+# Каждый набор можно брать раз в cooldown секунд (1500 сек = 25 минут). Откат у каждого набора свой.
+#
+# Предметы (items):
+#   material  - предмет (например NETHERITE_HELMET)
+#   amount    - количество
+#   name      - название (цвета &)
+#   lore      - описание (список)
+#   enchants  - зачарования "название:уровень". Уровни можно ставить выше ванильных (protection:5, sharpness:7)
+#               названия как в майнкрафте: protection, unbreaking, mending, sharpness, fire_aspect, looting,
+#               sweeping, thorns, feather_falling, power, infinity, punch, flame, efficiency и т.д.
+#   unbreakable - true, чтобы предмет не ломался
+#   Зелья (POTION / SPLASH_POTION): effects "ЭФФЕКТ:УРОВЕНЬ:СЕКУНДЫ", color "#RRGGBB"
+#   sphere    - выдать сферу по id (из config.yml)
+# commands - команды от консоли после выдачи (%player% - ник)
+# permission - право на кит (пусто = всем)
+
+menu-title: "&8Наборы"
+menu-size: 27
+
+messages:
+  claimed: "&aВы получили %kit%&a!"
+  cooldown: "&cКит будет доступен через &e%time%"
+  no-space: "&cОсвободите минимум &e%slots% &cслотов в инвентаре!"
+  no-permission: "&cУ вас нет доступа к этому киту."
+
+kits:
+  pvp:
+    name: "&c&lПВП-кит"
+    icon: DIAMOND_SWORD
+    slot: 11
+    cooldown: 1500
+    permission: ""
+    description:
+      - "&7Броня, оружие, зелья и 2 сферы"
+      - "&7Можно брать раз в 25 минут"
+    commands: []
+    items:
+      - material: DIAMOND_HELMET
+        name: "&cПВП-шлем"
+        enchants: ["protection:4", "unbreaking:3", "mending:1", "respiration:3", "aqua_affinity:1"]
+      - material: DIAMOND_CHESTPLATE
+        name: "&cПВП-нагрудник"
+        enchants: ["protection:4", "unbreaking:3", "mending:1"]
+      - material: DIAMOND_LEGGINGS
+        name: "&cПВП-поножи"
+        enchants: ["protection:4", "unbreaking:3", "mending:1"]
+      - material: DIAMOND_BOOTS
+        name: "&cПВП-ботинки"
+        enchants: ["protection:4", "unbreaking:3", "mending:1", "feather_falling:4", "depth_strider:3"]
+      - material: DIAMOND_SWORD
+        name: "&cПВП-меч"
+        enchants: ["sharpness:5", "fire_aspect:2", "unbreaking:3", "mending:1", "looting:3", "sweeping:3"]
+      - material: GOLDEN_APPLE
+        amount: 16
+      - material: ENDER_PEARL
+        amount: 8
+      - material: SPLASH_POTION
+        name: "&cЗелье Исцеления"
+        amount: 4
+        color: "#FF3355"
+        effects: ["HEAL:2:1"]
+      - material: POTION
+        name: "&4Зелье Ярости"
+        color: "#B30000"
+        effects: ["INCREASE_DAMAGE:2:180", "SPEED:1:180"]
+      - material: POTION
+        name: "&7Зелье Стойкости"
+        color: "#6C7A89"
+        effects: ["DAMAGE_RESISTANCE:2:180", "FIRE_RESISTANCE:1:180"]
+      - sphere: haos
+      - sphere: titan
+
+  vlastelin:
+    name: "&6&lКит Властелина"
+    icon: NETHERITE_CHESTPLATE
+    slot: 15
+    cooldown: 1500
+    permission: ""
+    description:
+      - "&7Незеритовая броня с максимальными"
+      - "&7зачарованиями, зелья и 2 сферы"
+      - "&7Можно брать раз в 25 минут"
+    commands: []
+    items:
+      - material: NETHERITE_HELMET
+        name: "&6Шлем Властелина"
+        enchants: ["protection:5", "unbreaking:5", "mending:1", "respiration:3", "aqua_affinity:1", "thorns:3"]
+      - material: NETHERITE_CHESTPLATE
+        name: "&6Нагрудник Властелина"
+        enchants: ["protection:5", "unbreaking:5", "mending:1", "thorns:3"]
+      - material: NETHERITE_LEGGINGS
+        name: "&6Поножи Властелина"
+        enchants: ["protection:5", "unbreaking:5", "mending:1", "thorns:3"]
+      - material: NETHERITE_BOOTS
+        name: "&6Ботинки Властелина"
+        enchants: ["protection:5", "unbreaking:5", "mending:1", "feather_falling:5", "depth_strider:3", "thorns:3"]
+      - material: NETHERITE_SWORD
+        name: "&6Меч Властелина"
+        enchants: ["sharpness:7", "fire_aspect:2", "looting:5", "sweeping:4", "unbreaking:5", "mending:1"]
+      - material: BOW
+        name: "&6Лук Властелина"
+        enchants: ["power:7", "infinity:1", "punch:2", "flame:1", "unbreaking:5"]
+      - material: ARROW
+        amount: 1
+      - material: ENCHANTED_GOLDEN_APPLE
+        amount: 4
+      - material: TOTEM_OF_UNDYING
+        amount: 1
+      - material: ENDER_PEARL
+        amount: 16
+      - material: POTION
+        name: "&6Зелье Властелина"
+        color: "#FFD000"
+        effects: ["INCREASE_DAMAGE:3:300", "DAMAGE_RESISTANCE:2:300", "REGENERATION:2:300", "SPEED:2:300"]
+      - material: SPLASH_POTION
+        name: "&cЗелье Великого Исцеления"
+        amount: 4
+        color: "#FF3355"
+        effects: ["HEAL:3:1"]
+      - material: SPLASH_POTION
+        name: "&5Зелье Немощи"
+        amount: 2
+        color: "#4B0082"
+        effects: ["WEAKNESS:2:30", "SLOW:2:30"]
+      - sphere: vlastelin
+      - sphere: void
