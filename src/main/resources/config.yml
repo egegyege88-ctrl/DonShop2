@@ -1,0 +1,56 @@
+messages:
+  hand-hint: "&7Возьмите в &fлевую руку&7, чтобы получить эффекты"
+  given: "&aВыдана сфера %sphere% &aигроку %player%"
+  no-permission: "&cУ вас нет прав."
+  reloaded: "&aКонфиг перезагружен."
+  player-offline: "&cИгрок не в сети."
+  unknown-sphere: "&cТакой сферы нет. Список: /sphere list"
+spheres:
+  deathbringer:
+    name: "Сфера Смертоносца"
+    color: "#B30000"
+    texture: ""
+    lore: ["&7Сила III и Спешка II"]
+    effects: ["INCREASE_DAMAGE:3", "FAST_DIGGING:2"]
+  speed:
+    name: "Сфера Ветра"
+    color: "#00E5FF"
+    texture: ""
+    lore: ["&7Скорость III и Прыгучесть II"]
+    effects: ["SPEED:3", "JUMP:2"]
+  life:
+    name: "Сфера Жизни"
+    color: "#FF4D88"
+    texture: ""
+    lore: ["&7Регенерация III и Поглощение IV"]
+    effects: ["REGENERATION:3", "ABSORPTION:4"]
+  guard:
+    name: "Сфера Стража"
+    color: "#6C7A89"
+    texture: ""
+    lore: ["&7Сопротивление III и Огнестойкость"]
+    effects: ["DAMAGE_RESISTANCE:3", "FIRE_RESISTANCE:1"]
+  sea:
+    name: "Сфера Глубин"
+    color: "#1E5BFF"
+    texture: ""
+    lore: ["&7Подводное дыхание и Дельфин III"]
+    effects: ["WATER_BREATHING:1", "DOLPHINS_GRACE:3"]
+  forest:
+    name: "Сфера Природы"
+    color: "#2ECC40"
+    texture: ""
+    lore: ["&7Удача III и Насыщение"]
+    effects: ["LUCK:3", "SATURATION:1"]
+  sun:
+    name: "Сфера Рассвета"
+    color: "#FFD000"
+    texture: ""
+    lore: ["&7Ночное зрение и Свечение"]
+    effects: ["NIGHT_VISION:1", "GLOWING:1"]
+  void:
+    name: "Сфера Бездны"
+    color: "#9B30FF"
+    texture: ""
+    lore: ["&7Сила II, Скорость II, Регенерация II"]
+    effects: ["INCREASE_DAMAGE:2", "SPEED:2", "REGENERATION:2"]
