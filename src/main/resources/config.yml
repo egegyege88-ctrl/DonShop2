@@ -7,7 +7,7 @@
 #   color    - HEX-цвет названия (и цвет звезды, если нет texture)
 #   texture  - (необязательно) голова: base64 "eyJ..." или ссылка http://textures.minecraft.net/texture/...
 #   lore     - описание
-#   effects  - "ТИП:УРОВЕНЬ" (уровень 1 = I). Старый формат ТИП:УРОВЕНЬ:СЕКУНДЫ тоже читается, секунды не нужны.
+#   effects  - "ТИП:УРОВЕНЬ" (уровень 1 = I)
 messages:
   hand-hint: "&7Возьмите в &fлевую руку&7, чтобы получить эффекты"
   given: "&aВыдана сфера %sphere% &aигроку %player%"
@@ -17,48 +17,48 @@ messages:
   unknown-sphere: "&cТакой сферы нет. Список: /sphere list"
 
 spheres:
-  deathbringer:
-    name: "Сфера Смертоносца"
-    color: "#B30000"
+  panelida:
+    name: "Сфера Панелиды"
+    color: "#FF4DDB"
     texture: ""
-    lore: ["&7Сила III и Спешка II"]
-    effects: ["INCREASE_DAMAGE:3", "FAST_DIGGING:2"]
-  speed:
-    name: "Сфера Ветра"
-    color: "#00E5FF"
-    texture: ""
-    lore: ["&7Скорость III и Прыгучесть II"]
-    effects: ["SPEED:3", "JUMP:2"]
-  life:
-    name: "Сфера Жизни"
-    color: "#FF4D88"
-    texture: ""
-    lore: ["&7Регенерация III и Поглощение IV"]
-    effects: ["REGENERATION:3", "ABSORPTION:4"]
-  guard:
-    name: "Сфера Стража"
-    color: "#6C7A89"
-    texture: ""
-    lore: ["&7Сопротивление III и Огнестойкость"]
-    effects: ["DAMAGE_RESISTANCE:3", "FIRE_RESISTANCE:1"]
-  sea:
-    name: "Сфера Глубин"
-    color: "#1E5BFF"
-    texture: ""
-    lore: ["&7Подводное дыхание и Дельфин III"]
-    effects: ["WATER_BREATHING:1", "DOLPHINS_GRACE:3"]
+    lore: ["&7Регенерация II, Поглощение III"]
+    effects: ["REGENERATION:2", "ABSORPTION:3"]
   aurora:
-    name: "Сфера Властелина Авроры Панелида"
+    name: "Сфера Авроры"
     color: "#2EF2B5"
     texture: ""
-    lore: ["&7Плавное падение и Спешка III"]
-    effects: ["SLOW_FALLING:1", "FAST_DIGGING:3"]
-  sun:
-    name: "Сфера Рассвета"
+    lore: ["&7Скорость II, Прыгучесть II, Плавное падение"]
+    effects: ["SPEED:2", "JUMP:2", "SLOW_FALLING:1"]
+  vlastelin:
+    name: "Сфера Властелина"
     color: "#FFD000"
     texture: ""
-    lore: ["&7Ночное зрение и Свечение"]
-    effects: ["NIGHT_VISION:1", "GLOWING:1"]
+    lore: ["&7Сила II, Сопротивление II, Спешка II"]
+    effects: ["INCREASE_DAMAGE:2", "DAMAGE_RESISTANCE:2", "FAST_DIGGING:2"]
+  nesti:
+    name: "Сфера Нести"
+    color: "#1E5BFF"
+    texture: ""
+    lore: ["&7Подводное дыхание, Дельфин III, Ночное зрение"]
+    effects: ["WATER_BREATHING:1", "DOLPHINS_GRACE:3", "NIGHT_VISION:1"]
+  mrak:
+    name: "Сфера Мрака"
+    color: "#5B5B7A"
+    texture: ""
+    lore: ["&7Невидимость, Ночное зрение, Скорость"]
+    effects: ["INVISIBILITY:1", "NIGHT_VISION:1", "SPEED:1"]
+  haos:
+    name: "Сфера Хаоса"
+    color: "#B30000"
+    texture: ""
+    lore: ["&7Сила III, Скорость II"]
+    effects: ["INCREASE_DAMAGE:3", "SPEED:2"]
+  titan:
+    name: "Сфера Титана"
+    color: "#E08A1E"
+    texture: ""
+    lore: ["&7Сопротивление III, Поглощение IV, Огнестойкость"]
+    effects: ["DAMAGE_RESISTANCE:3", "ABSORPTION:4", "FIRE_RESISTANCE:1"]
   void:
     name: "Сфера Бездны"
     color: "#9B30FF"
